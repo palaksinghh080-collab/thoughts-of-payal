@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f9e9ed">
+<title>Thoughts of Payal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Georgia,serif;
+  background:#fff8fa;
+  color:#49343e;
+  line-height:1.7;
+}
+header{
+  text-align:center;
+  padding:55px 20px 35px;
+  background:linear-gradient(145deg,#f5dce5,#fff0f3,#f8e6eb);
+}
+header h1{
+  font-size:36px;
+  font-weight:normal;
+  font-style:italic;
+  letter-spacing:1px;
+}
+header p{font-size:13px;color:#896c79;margin-top:8px}
+.hero{
+  max-width:700px;
+  margin:25px auto;
+  padding:0 18px;
+}
+.hero img{
+  width:100%;
+  height:230px;
+  object-fit:cover;
+  border-radius:18px;
+}
+.intro{text-align:center;padding:25px 15px}
+.intro h2{font-weight:normal;font-size:25px}
+.intro p{font-size:14px;color:#856d78;margin-top:8px}
+main{max-width:700px;margin:auto;padding:10px 18px 40px}
+.section-title{
+  font-size:23px;
+  font-weight:normal;
+  text-align:center;
+  margin:25px 0;
+}
+.story{
+  background:#fff;
+  padding:22px;
+  margin-bottom:18px;
+  border-radius:15px;
+  box-shadow:0 5px 20px #7c536010;
+  border:1px solid #f4e5eb;
+}
+.story small{color:#b17b91;font-size:11px}
+.story h3{font-size:21px;font-weight:normal;margin:8px 0}
+.story p{font-size:14px;color:#765e69}
+.read{
+  border:0;background:none;color:#ae718b;
+  font-family:inherit;font-size:14px;
+  margin-top:12px;cursor:pointer;
+  text-decoration:underline;
+}
+.full-story{display:none;white-space:pre-line;margin-top:12px}
+.about{
+  text-align:center;
+  background:#f9e9ef;
+  padding:35px 22px;
+  border-radius:18px;
+  margin-top:35px;
+}
+.about h2{font-weight:normal;margin-bottom:10px}
+.about p{font-size:14px}
+.insta{
+  display:inline-block;
+  margin-top:20px;
+  background:#a96883;
+  color:white;
+  padding:11px 25px;
+  border-radius:30px;
+  text-decoration:none;
+  font-size:14px;
+}
+footer{
+  text-align:center;
+  padding:25px;
+  font-size:12px;
+  color:#9b7e8b;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Thoughts of Payal</h1>
+  <p>A little world of feelings, memories and words</p>
+</header>
+
+<div class="hero">
+  <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=1000"
+       alt="Dreamy romantic flowers">
+</div>
+
+<section class="intro">
+  <h2>Welcome to my little world</h2>
+  <p>Some stories are not meant to be spoken
+  They are meant to be written</p>
+</section>
+
+<main>
+  <h2 class="section-title">My Stories ♡</h2>
+
+  <article class="story">
+    <small>MY THOUGHTS · 01</small>
+    <h3>Some feelings remain unspoken</h3>
+    <p>
+      Kabhi kabhi kuch baatein kisi se kehne ke liye nahi hoti
+      Bas dil mein reh jaati hain...
+    </p>
+    <div class="full-story">
+      Some feelings don't need explanations
+      Some memories don't need a reason to return
+      And some words remain beautiful even when unsaid
+    </div>
+    <button class="read" onclick="readStory(this)">Read more ♡</button>
+  </article>
+
+  <article class="story">
+    <small>MY DIARY · 02</small>
+    <h3>A little piece of my world</h3>
+    <p>
+      Har insaan ki ek kahani hoti hai
+      Kuch panne duniya padhti hai aur kuch sirf hum jaante hain
+    </p>
+    <div class="full-story">
+      This is my little space
+      Where I can write what I feel
+      Without explaining everything to everyone
+    </div>
+    <button class="read" onclick="readStory(this)">Read more ♡</button>
+  </article>
+
+  <section class="about">
+    <h2>A Little About Me</h2>
+    <p>
+      Just a girl with countless thoughts
+      A heart full of stories and a love for words
+      Welcome to my world
+    </p>
+    <a class="insta" href="https://www.instagram.com/YOUR_USERNAME/"
+       target="_blank" rel="noopener noreferrer">
+       Follow me on Instagram ♡
+    </a>
+  </section>
+</main>
+
+<footer>
+  Made with love ♡ Thoughts of Payal
+</footer>
+
+<script>
+function readStory(button){
+  const content=button.previousElementSibling;
+  const open=content.style.display==="block";
+  content.style.display=open?"none":"block";
+  button.textContent=open?"Read more ♡":"Read less";
+}
+</script>
+
+</body>
+</html>
