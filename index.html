@@ -3,43 +3,44 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thoughts of Payal</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Georgia,serif;background:#fff5f7;color:#49343d}
-header{text-align:center;padding:28px 15px;background:linear-gradient(135deg,#f8dce6,#fcecf0)}
-header h1{font-size:34px;margin:5px}
-header p{font-style:italic;margin:8px}
-nav{text-align:center;padding:14px;background:#fff}
+body{margin:0;background:#fff5f7;color:#49343d;font-family:Georgia,serif}
+header{text-align:center;padding:28px 12px;background:linear-gradient(135deg,#f8dce6,#fcecf0)}
+header h1{margin:5px;font-size:34px}
+header p{font-style:italic}
+nav{text-align:center;background:white;padding:15px}
 nav a{color:#9d526e;text-decoration:none;margin:0 12px}
-main{max-width:850px;margin:auto;padding:22px 16px}
+main{max-width:850px;margin:auto;padding:20px 15px}
 .hero{text-align:center;padding:38px 15px;background:#f9e4eb;border-radius:18px;margin-bottom:25px}
-.hero h2{font-size:28px}
 .section-title{text-align:center;color:#a34e70}
-.story{background:white;padding:20px;margin:16px 0;border-radius:15px;box-shadow:0 4px 16px #0000000c}
-.story h3{color:#9b4d6b;margin-top:0}
+.panel,.story{background:white;padding:20px;border-radius:15px;margin:18px 0;box-shadow:0 4px 16px #0000000c}
+.story h3{color:#9b4d6b}
 .story-content{white-space:pre-wrap;line-height:1.8}
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:15px}
+.gallery img{width:100%;height:210px;object-fit:cover;border-radius:12px}
 .date{font-size:12px;color:#987d88}
-button,.insta{border:0;background:#b45e7d;color:white;padding:11px 17px;border-radius:22px;cursor:pointer;margin:5px}
-button.secondary{background:#806875}
-button.danger{background:#a94455}
 input,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #e5cbd5;border-radius:10px;font:inherit}
-textarea{min-height:150px;resize:vertical}
-.panel{background:#fff;border:1px solid #f0dce4;border-radius:16px;padding:20px;margin:20px 0}
+textarea{min-height:140px}
+button,.insta{border:0;background:#b45e7d;color:white;padding:11px 17px;border-radius:22px;cursor:pointer;margin:5px;text-decoration:none;display:inline-block}
+.secondary{background:#806875}
+.danger{background:#a94455}
 .hidden{display:none}
+.preview{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.preview img{width:90px;height:90px;object-fit:cover;border-radius:10px}
 footer{text-align:center;padding:30px;background:#f8dce6;margin-top:30px}
-#status{font-size:14px;color:#8a4963}
+#status{color:#8a4963}
+@media(max-width:450px){.gallery img{height:150px}}
 </style>
 </head>
 <body>
-
 <header>
 <h1>Thoughts of Payal</h1>
 <p>Some feelings are better expressed in words</p>
 </header>
-
 <nav>
 <a href="#home">Home</a>
 <a href="#stories">Stories</a>
@@ -76,17 +77,19 @@ footer{text-align:center;padding:30px;background:#f8dce6;margin-top:30px}
 </div>
 
 <div id="adminArea" class="hidden">
-<p>Welcome, Payal! You are logged in as admin.</p>
 <h3 id="formHeading">Add a New Story</h3>
 <form id="storyForm">
-<input id="storyTitle" type="text" placeholder="Story title" required>
-<textarea id="storyContent" placeholder="Write your story here..." required></textarea>
+<input id="storyTitle" placeholder="Story title" required>
+<textarea id="storyContent" placeholder="Write your story..." required></textarea>
+<label><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>
+<p>Select up to 5 photos. Each photo must be 5 MB or smaller.</p>
+<div id="preview" class="preview"></div>
 <label><input id="published" type="checkbox" checked style="width:auto"> Publish this story</label>
 <br>
 <button type="submit" id="saveButton">Publish Story</button>
 <button type="button" class="secondary" id="cancelEdit">Cancel Edit</button>
 </form>
-<button type="button" class="danger" id="logoutButton">Logout</button>
+<button id="logoutButton" class="danger">Logout</button>
 </div>
 </section>
 </main>
@@ -97,214 +100,309 @@ footer{text-align:center;padding:30px;background:#f8dce6;margin-top:30px}
 </footer>
 
 <script>
-const SUPABASE_URL = "https://qpcqhzjvzwrfcrkmkoed.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ZoMBudbIPa9047C0BjR1Lw_UWyPIxL7";
-const ADMIN_UID = "1466f929-0957-4f82-8f12-0b4869d13fcd";
+const SUPABASE_URL="https://qpcqhzjvzwrfcrkmkoed.supabase.co";
+const SUPABASE_KEY="sb_publishable_ZoMBudbIPa9047C0BjR1Lw_UWyPIxL7";
+const ADMIN_UID="1466f929-0957-4f82-8f12-0b4869d13fcd";
+const BUCKET="story-images";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser=null;
+let editingId=null;
+let existingImages=[];
+let selectedFiles=[];
 
-const statusText = document.getElementById("status");
-const storiesList = document.getElementById("storiesList");
-const loginArea = document.getElementById("loginArea");
-const adminArea = document.getElementById("adminArea");
-const loginMessage = document.getElementById("loginMessage");
+const $=id=>document.getElementById(id);
 
-let currentUser = null;
-let editingId = null;
-
-function showMessage(message) {
-  statusText.textContent = message;
+function admin(){
+return currentUser && currentUser.id===ADMIN_UID;
 }
 
-function addText(parent, tag, text, className) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  if (className) element.className = className;
-  parent.appendChild(element);
-  return element;
+function updateView(){
+$("loginArea").classList.toggle("hidden",admin());
+$("adminArea").classList.toggle("hidden",!admin());
 }
 
-async function loadStories() {
-  showMessage("Loading stories...");
-  storiesList.replaceChildren();
-
-  let query = db.from("stories")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  const { data, error } = await query;
-
-  if (error) {
-    showMessage("Stories load nahi hui: " + error.message);
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    showMessage("Abhi koi story publish nahi hui hai.");
-    return;
-  }
-
-  showMessage("");
-
-  data.forEach(story => {
-    const card = document.createElement("article");
-    card.className = "story";
-
-    addText(card, "h3", story.title);
-    addText(card, "p", story.content, "story-content");
-
-    if (story.created_at) {
-      addText(card, "p", new Date(story.created_at).toLocaleDateString("en-IN"), "date");
-    }
-
-    if (currentUser && currentUser.id === ADMIN_UID) {
-      if (!story.published) addText(card, "p", "Draft — not published");
-
-      const editButton = document.createElement("button");
-      editButton.textContent = "Edit";
-      editButton.onclick = () => editStory(story);
-      card.appendChild(editButton);
-
-      const deleteButton = document.createElement("button");
-      deleteButton.textContent = "Delete";
-      deleteButton.className = "danger";
-      deleteButton.onclick = () => deleteStory(story.id);
-      card.appendChild(deleteButton);
-    }
-
-    storiesList.appendChild(card);
-  });
+function addText(parent,tag,value,className){
+const el=document.createElement(tag);
+el.textContent=value;
+if(className)el.className=className;
+parent.appendChild(el);
+return el;
 }
 
-function updateAdminView() {
-  const isAdmin = currentUser && currentUser.id === ADMIN_UID;
-  loginArea.classList.toggle("hidden", !!isAdmin);
-  adminArea.classList.toggle("hidden", !isAdmin);
-  if (isAdmin) loginMessage.textContent = "";
-}
+function previewImages(){
+$("preview").replaceChildren();
 
-async function checkSession() {
-  const { data } = await db.auth.getSession();
-  currentUser = data.session ? data.session.user : null;
-  updateAdminView();
-  await loadStories();
-}
-
-document.getElementById("loginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  loginMessage.textContent = "Logging in...";
-
-  const email = document.getElementById("email").value;
-  const password = document.getElementById("password").value;
-
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    loginMessage.textContent = "Login failed: " + error.message;
-    return;
-  }
-
-  currentUser = data.user;
-
-  if (!currentUser || currentUser.id !== ADMIN_UID) {
-    await db.auth.signOut();
-    currentUser = null;
-    updateAdminView();
-    loginMessage.textContent = "This account is not authorised as admin.";
-    return;
-  }
-
-  updateAdminView();
-  await loadStories();
+existingImages.forEach(url=>{
+const img=document.createElement("img");
+img.src=url;
+img.alt="Previously uploaded story photo";
+$("preview").appendChild(img);
 });
 
-function resetStoryForm() {
-  editingId = null;
-  document.getElementById("storyForm").reset();
-  document.getElementById("published").checked = true;
-  document.getElementById("formHeading").textContent = "Add a New Story";
-  document.getElementById("saveButton").textContent = "Publish Story";
+selectedFiles.forEach(file=>{
+const img=document.createElement("img");
+img.alt="Selected photo preview";
+img.src=URL.createObjectURL(file);
+$("preview").appendChild(img);
+});
 }
 
-document.getElementById("storyForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  if (!currentUser || currentUser.id !== ADMIN_UID) {
-    alert("Admin login required.");
-    return;
-  }
-
-  const story = {
-    title: document.getElementById("storyTitle").value.trim(),
-    content: document.getElementById("storyContent").value.trim(),
-    published: document.getElementById("published").checked
-  };
-
-  if (!story.title || !story.content) {
-    alert("Title aur story dono likhna zaroori hai.");
-    return;
-  }
-
-  let result;
-
-  if (editingId !== null) {
-    result = await db.from("stories").update(story).eq("id", editingId);
-  } else {
-    result = await db.from("stories").insert(story);
-  }
-
-  if (result.error) {
-    alert("Save nahi hua: " + result.error.message);
-    return;
-  }
-
-  alert(editingId !== null ? "Story updated!" : "Story saved!");
-  resetStoryForm();
-  await loadStories();
+$("photoInput").addEventListener("change",()=>{
+const files=Array.from($("photoInput").files);
+if(existingImages.length+files.length>5){
+alert("Ek story mein maximum 5 photos allowed hain.");
+$("photoInput").value="";
+return;
+}
+if(files.some(file=>file.size>5*1024*1024)){
+alert("Har photo 5 MB se chhoti honi chahiye.");
+$("photoInput").value="";
+return;
+}
+selectedFiles=files;
+previewImages();
 });
 
-function editStory(story) {
-  editingId = story.id;
-  document.getElementById("storyTitle").value = story.title;
-  document.getElementById("storyContent").value = story.content;
-  document.getElementById("published").checked = story.published;
-  document.getElementById("formHeading").textContent = "Edit Story";
-  document.getElementById("saveButton").textContent = "Update Story";
-  document.getElementById("storyForm").scrollIntoView({ behavior: "smooth" });
+async function loadStories(){
+$("status").textContent="Loading stories...";
+$("storiesList").replaceChildren();
+
+const {data,error}=await db.from("stories")
+.select("*").order("created_at",{ascending:false});
+
+if(error){
+$("status").textContent="Error: "+error.message;
+return;
 }
 
-async function deleteStory(id) {
-  if (!currentUser || currentUser.id !== ADMIN_UID) return;
-  if (!confirm("Kya aap sach mein ye story delete karna chahti hain?")) return;
-
-  const { error } = await db.from("stories").delete().eq("id", id);
-
-  if (error) {
-    alert("Delete nahi hua: " + error.message);
-    return;
-  }
-
-  alert("Story deleted.");
-  await loadStories();
+if(!data.length){
+$("status").textContent="Abhi koi story publish nahi hui hai.";
+return;
 }
 
-document.getElementById("cancelEdit").addEventListener("click", resetStoryForm);
+$("status").textContent="";
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  await db.auth.signOut();
-  currentUser = null;
-  updateAdminView();
-  resetStoryForm();
-  await loadStories();
+data.forEach(story=>{
+const card=document.createElement("article");
+card.className="story";
+addText(card,"h3",story.title);
+addText(card,"p",story.content,"story-content");
+
+if(story.created_at){
+addText(card,"p",new Date(story.created_at).toLocaleDateString("en-IN"),"date");
+}
+
+const urls=Array.isArray(story.image_urls)?story.image_urls:[];
+if(urls.length){
+const gallery=document.createElement("div");
+gallery.className="gallery";
+urls.forEach(url=>{
+const img=document.createElement("img");
+img.src=url;
+img.alt=story.title+" photo";
+img.loading="lazy";
+gallery.appendChild(img);
+});
+card.appendChild(gallery);
+}
+
+if(admin()){
+if(!story.published)addText(card,"p","Draft — not published");
+const edit=document.createElement("button");
+edit.textContent="Edit";
+edit.onclick=()=>editStory(story);
+card.appendChild(edit);
+
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="danger";
+del.onclick=()=>deleteStory(story);
+card.appendChild(del);
+}
+$("storiesList").appendChild(card);
+});
+}
+
+function resetForm(){
+editingId=null;
+existingImages=[];
+selectedFiles=[];
+$("storyForm").reset();
+$("published").checked=true;
+$("formHeading").textContent="Add a New Story";
+$("saveButton").textContent="Publish Story";
+$("preview").replaceChildren();
+}
+
+function editStory(story){
+editingId=story.id;
+existingImages=Array.isArray(story.image_urls)?[...story.image_urls]:[];
+selectedFiles=[];
+$("storyTitle").value=story.title;
+$("storyContent").value=story.content;
+$("published").checked=story.published;
+$("formHeading").textContent="Edit Story";
+$("saveButton").textContent="Update Story";
+previewImages();
+$("storyForm").scrollIntoView({behavior:"smooth"});
+}
+
+async function uploadPhotos(files){
+const urls=[];
+for(const file of files){
+const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+const path=crypto.randomUUID()+"-"+safeName;
+const {error}=await db.storage.from(BUCKET).upload(path,file,{
+cacheControl:"3600",
+upsert:false
+});
+if(error)throw error;
+const {data}=db.storage.from(BUCKET).getPublicUrl(path);
+urls.push(data.publicUrl);
+}
+return urls;
+}
+
+function storagePath(url){
+try{
+const parsed=new URL(url);
+const marker="/storage/v1/object/public/"+BUCKET+"/";
+const index=parsed.pathname.indexOf(marker);
+return index>=0?decodeURIComponent(parsed.pathname.slice(index+marker.length)):null;
+}catch{return null;}
+}
+
+async function deleteUnusedPhotos(urls){
+for(const url of urls){
+const path=storagePath(url);
+if(path){
+const {error}=await db.storage.from(BUCKET).remove([path]);
+if(error)console.warn("Photo cleanup failed:",error.message);
+}
+}
+}
+
+$("storyForm").addEventListener("submit",async event=>{
+event.preventDefault();
+if(!admin()){
+alert("Admin login required.");
+return;
+}
+
+if(existingImages.length+selectedFiles.length>5){
+alert("Maximum 5 photos allowed.");
+return;
+}
+
+$("saveButton").disabled=true;
+$("saveButton").textContent="Saving...";
+
+const oldImages=[...existingImages];
+let uploaded=[];
+
+try{
+uploaded=await uploadPhotos(selectedFiles);
+const finalImages=[...existingImages,...uploaded];
+
+const story={
+title:$("storyTitle").value.trim(),
+content:$("storyContent").value.trim(),
+published:$("published").checked,
+image_urls:finalImages
+};
+
+if(!story.title||!story.content)throw new Error("Title aur story likhna zaroori hai.");
+
+let result;
+if(editingId!==null){
+result=await db.from("stories").update(story).eq("id",editingId);
+}else{
+result=await db.from("stories").insert(story);
+}
+
+if(result.error)throw result.error;
+
+const removed=oldImages.filter(url=>!finalImages.includes(url));
+await deleteUnusedPhotos(removed);
+
+alert("Story successfully saved!");
+resetForm();
+await loadStories();
+
+}catch(error){
+if(uploaded.length)await deleteUnusedPhotos(uploaded);
+alert("Save failed: "+error.message);
+}finally{
+$("saveButton").disabled=false;
+$("saveButton").textContent=editingId!==null?"Update Story":"Publish Story";
+}
 });
 
-db.auth.onAuthStateChange((_event, session) => {
-  currentUser = session ? session.user : null;
-  updateAdminView();
-  loadStories();
+async function deleteStory(story){
+if(!admin())return;
+if(!confirm("Kya aap story aur uski photos delete karna chahti hain?"))return;
+
+const {error}=await db.from("stories").delete().eq("id",story.id);
+if(error){
+alert("Delete failed: "+error.message);
+return;
+}
+
+await deleteUnusedPhotos(story.image_urls||[]);
+alert("Story deleted.");
+await loadStories();
+}
+
+$("cancelEdit").onclick=resetForm;
+
+$("loginForm").addEventListener("submit",async event=>{
+event.preventDefault();
+$("loginMessage").textContent="Logging in...";
+const {data,error}=await db.auth.signInWithPassword({
+email:$("email").value,
+password:$("password").value
 });
 
-checkSession();
+if(error){
+$("loginMessage").textContent=error.message;
+return;
+}
+
+if(!data.user||data.user.id!==ADMIN_UID){
+await db.auth.signOut();
+currentUser=null;
+updateView();
+$("loginMessage").textContent="This account is not authorised.";
+return;
+}
+
+currentUser=data.user;
+updateView();
+await loadStories();
+});
+
+$("logoutButton").onclick=async()=>{
+await db.auth.signOut();
+currentUser=null;
+updateView();
+resetForm();
+await loadStories();
+};
+
+db.auth.onAuthStateChange((_event,session)=>{
+currentUser=session?.user||null;
+updateView();
+loadStories();
+});
+
+async function init(){
+const {data}=await db.auth.getSession();
+currentUser=data.session?.user||null;
+updateView();
+await loadStories();
+}
+init();
 </script>
 </body>
 </html>
